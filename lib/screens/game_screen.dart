@@ -21,6 +21,7 @@ class _GameScreenState extends State<GameScreen> {
         health: c.health,
         happiness: c.happiness,
         safety: c.safety,
+        log: c.resultText,
       );
     });
 
@@ -32,15 +33,12 @@ class _GameScreenState extends State<GameScreen> {
           resultText: c.resultText,
           isGameOver: state.isGameOver,
           onContinue: () {
-            Navigator.pop(context); // close summary
+            Navigator.pop(context); 
             setState(() {
-              if (!state.isGameOver) state.stageIndex++;
+              if (!state.isGameOver) {
+                state.stageIndex++;
+              }
             });
-            if (!state.isGameOver && state.stageIndex >= stages.length) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('You completed the MVP! Add more stages next.')),
-              );
-            }
           },
         ),
       ),
@@ -50,57 +48,114 @@ class _GameScreenState extends State<GameScreen> {
   @override
   Widget build(BuildContext context) {
     if (state.stageIndex >= stages.length) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('LifeSim')),
-        body: const Center(child: Text('MVP complete ✅')),
-      );
+      return const Scaffold(body: Center(child: Text('Victory! Real World Ready ✅')));
     }
 
     final stage = stages[state.stageIndex];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('LifeSim')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(stage.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text(stage.prompt),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
+      backgroundColor: const Color(0xFFF2F2F7), // Light grey background
+      body: Column(
+        children: [
+          // 1. STATS HEADER (BitLife Style)
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 60, 20, 20),
+            color: Colors.indigo,
+            child: Column(
               children: [
-                _StatChip('💰', state.money),
-                _StatChip('❤️', state.health),
-                _StatChip('😄', state.happiness),
-                _StatChip('🛡️', state.safety),
+                _buildStatBar("Bank", state.money, Colors.yellowAccent),
+                _buildStatBar("Health", state.health, Colors.redAccent),
+                _buildStatBar("Happiness", state.happiness, Colors.greenAccent),
               ],
             ),
-            const SizedBox(height: 18),
-            ...stage.choices.map((c) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: FilledButton(
-                onPressed: () => pickChoice(c),
-                child: Text(c.text),
+          ),
+
+          // 2. TIMELINE FEED
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: state.timeline.length,
+              itemBuilder: (context, index) => Card(
+                elevation: 0,
+                color: Colors.white,
+                margin: const EdgeInsets.only(bottom: 10),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                child: ListTile(
+                  leading: const Icon(Icons.history, color: Colors.indigo),
+                  title: Text(state.timeline[index]),
+                ),
               ),
-            )),
-          ],
-        ),
+            ),
+          ),
+
+          // 3. ACTION DRAWER
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10)],
+              borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(stage.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Text(stage.prompt, style: const TextStyle(fontSize: 16, color: Colors.black54)),
+                const SizedBox(height: 20),
+
+                // BONUS BUTTON
+                if (!state.consultedPro)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12.0),
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.support_agent),
+                      label: const Text("Consult an Insurance Pro (+Bonus)"),
+                      onPressed: () => setState(() => state.consultProfessional()),
+                    ),
+                  ),
+
+                // CHOICE BUTTONS
+                ...stage.choices.map((c) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: FilledButton(
+                    onPressed: () => pickChoice(c),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 50),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: Text(c.text),
+                  ),
+                )),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
-}
 
-class _StatChip extends StatelessWidget {
-  final String emoji;
-  final int value;
-  const _StatChip(this.emoji, this.value);
-
-  @override
-  Widget build(BuildContext context) {
-    return Chip(label: Text('$emoji $value'));
+  Widget _buildStatBar(String label, int value, Color color) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          SizedBox(width: 80, child: Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12))),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: LinearProgressIndicator(
+                value: value / 100,
+                backgroundColor: Colors.white24,
+                color: color,
+                minHeight: 8,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text("$value%", style: const TextStyle(color: Colors.white, fontSize: 12)),
+        ],
+      ),
+    );
   }
 }
